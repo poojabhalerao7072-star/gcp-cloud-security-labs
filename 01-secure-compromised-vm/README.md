@@ -29,14 +29,83 @@ Internet --(HTTP 80)--> compromised-vm   [BLOCKED by critical-fw-rule]
 - Created `allow-ssh-from-bastion`: **allow** TCP 22 to `compromised-vm` only from the bastion host's IP.
 
 ### 3. Enable network telemetry
+- Enabled VPC Flow Logs on the subnet `my-subnet`.
+
+### 4. Verify access
+- Connected to `bastion-host` over SSH, then from the bastion to `compromised-vm`, confirming the isolated VM is reachable only through the jump box.
+
+## Commands (CLI equivalent)
+
+The lab created the firewall rules in the console. These gcloud commands create the same rules.
+
+### Set variables
+```bash
+export REGION=<your-region>
+export ZONE=<your-zone>
+export BASTION_IP=<bastion-external-ip>
+```
+
+### 1. Contain the threat
+```bash
+# Deny external HTTP to the compromised VM
+gcloud compute firewall-rules create critical-fw-rule \
+  --network=client-vpc \
+  --direction=INGRESS \
+  --priority=1000 \
+  --action=DENY \
+  --rules=tcp:80 \
+  --source-ranges=0.0.0.0/0 \
+  --target-tags=compromised-vm
+
+# Allow SSH to the bastion host
+gcloud compute firewall-rules create bastion-fw-rule \
+  --network=client-vpc \
+  --direction=INGRESS \
+  --priority=1000 \
+  --action=ALLOW \
+  --rules=tcp:22 \
+  --source-ranges=0.0.0.0/0 \
+  --target-tags=bastion
+```
+
+### 2. Allow SSH to the compromised VM only from the bastion
+```bash
+gcloud compute firewall-rules create allow-ssh-from-bastion \
+  --network=client-vpc \
+  --direction=INGRESS \
+  --priority=1000 \
+  --action=ALLOW \
+  --rules=tcp:22 \
+  --source-ranges=$BASTION_IP/32 \
+  --target-tags=compromised-vm
+```
+
+### 3. Enable VPC Flow Logs
 ```bash
 gcloud compute networks subnets update my-subnet \
-  --region=<REGION> \
+  --region=$REGION \
   --enable-flow-logs
 ```
 
-### 4. Verify access
-Connected to `bastion-host` over SSH, then from the bastion to `compromised-vm`, confirming the isolated VM is reachable only through the jump box.
+### 4. Verify the setup
+```bash
+# List firewall rules on the VPC
+gcloud compute firewall-rules list --filter="network:client-vpc"
+
+# Inspect one rule
+gcloud compute firewall-rules describe allow-ssh-from-bastion
+
+# Confirm flow logs are on (should print True)
+gcloud compute networks subnets describe my-subnet \
+  --region=$REGION \
+  --format="value(logConfig.enable)"
+
+# SSH into the bastion host
+gcloud compute ssh bastion-host --zone=$ZONE
+
+# From the bastion, SSH to the compromised VM (use its internal IP)
+ssh <compromised-vm-internal-ip>
+```
 
 ## Screenshots
 | Step | Screenshot |
@@ -47,6 +116,7 @@ Connected to `bastion-host` over SSH, then from the bastion to `compromised-vm`,
 | SSH from bastion only | ![allow-ssh-from-bastion](screenshots/04-allow-ssh-from-bastion.png) |
 | Flow logs enabled | ![Flow logs](screenshots/05-flow-logs-enabled.png) |
 | Bastion to VM SSH | ![SSH test](screenshots/06-ssh-bastion-to-vm.png) |
+| CLI verification | ![CLI verify](screenshots/08-cli-verify.png) |
 
 ## Security mapping
 - **Incident response phases:** containment (firewall deny), secure investigation (bastion), detection and audit (flow logs)
@@ -59,6 +129,7 @@ Connected to `bastion-host` over SSH, then from the bastion to `compromised-vm`,
 - A bastion host gives one controlled, loggable entry point instead of exposing every VM.
 - Flow logs show who talked to what, which is key for tracing attackers and data exfiltration.
 - Network tags let one rule target specific VMs.
+- [Add one line of your own: what surprised you or went wrong]
 
 ## How I would improve this in production
 - Limit bastion SSH to my own IP range instead of `0.0.0.0/0`
