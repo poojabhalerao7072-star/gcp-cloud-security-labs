@@ -1,0 +1,203 @@
+#  IAM – User Access & Permission Management
+
+## 1. Overview
+
+This hands-on lab demonstrates how **Google Cloud Identity and Access Management (IAM)** controls access to Google Cloud resources.
+
+Using two separate Google accounts, we assign, modify, and revoke IAM roles. We also create a Cloud Storage bucket and test how different permissions affect access to storage resources.
+
+## 2. Learning Objectives
+
+- Prepare two Google user accounts for IAM testing.
+- Explore basic IAM roles: Owner, Editor, Viewer, and Browser.
+- Understand project-level access permissions.
+- Create a Cloud Storage bucket and upload a sample file.
+- Assign and revoke IAM roles.
+- Grant Storage Object Viewer permissions.
+- Verify resource access using Google Cloud Shell.
+
+## 3. Prerequisites
+
+- Google account (User 1 and User 2).
+- Google Cloud project.
+- Access to Google Cloud Console.
+- User 1 must have Owner or appropriate IAM administration permissions.
+
+> **Note:** This is a self-managed practice setup. The official GSP064 Skills Boost lab provides temporary user accounts instead of requiring you to create them.
+
+## 4. Step-by-Step Implementation
+
+### Step 1: Prepare Two User Accounts
+
+1. Create or use two separate Google accounts.
+2. For Google Workspace, an administrator can create users through **Google Admin Console → Directory → Users → Add New User**.
+3. Sign in to [Google Cloud Console](https://console.cloud.google.com/).
+4. Select your GCP project.
+5. Navigate to **IAM & Admin → IAM**.
+6. Ensure User 1 has the **Owner** role.
+7. Click **Grant Access**.
+8. Enter User 2's email address under **New Principals**.
+9. Assign the **Viewer** role and click **Save**.
+10. Open an Incognito window and sign in using User 2.
+
+| User | Assigned Role | Purpose |
+|---|---|---|
+| User 1 | Owner | Manage project resources and IAM permissions |
+| User 2 | Viewer | View project resources |
+
+Keep both account sessions open for testing.
+
+### Step 2: Explore IAM Roles
+
+1. Switch to User 1.
+2. Navigate to **IAM & Admin → IAM**.
+3. Click **Grant Access**.
+4. Open the **Select a role** dropdown.
+5. Under **Basic**, explore these roles:
+
+| Role | Description |
+|---|---|
+| Browser | Browse the project hierarchy. |
+| Viewer | View resources without modifying them. |
+| Editor | View and modify resources. |
+| Owner | Manage project resources, IAM permissions, and billing. |
+
+6. Click **Cancel** after exploring the roles.
+
+### Step 3: Verify Viewer Role Access
+
+1. Switch to User 2.
+2. Open **IAM & Admin → IAM**.
+3. Verify that User 2 has the Viewer role.
+4. Check the available permissions.
+
+User 2 can view project information but cannot manage IAM permissions.
+
+### Step 4: Create a Cloud Storage Bucket
+
+1. Switch to User 1.
+2. Navigate to **Cloud Storage → Buckets**.
+3. Click **Create**.
+4. Enter a globally unique bucket name.
+5. Configure the bucket:
+
+| Setting | Value |
+|---|---|
+| Bucket Name | Your unique bucket name |
+| Location Type | Multi-region |
+| Other Settings | Default |
+
+6. Click **Create**.
+7. Keep public access prevention enabled.
+
+### Step 5: Upload a Sample File
+
+1. Open the newly created bucket.
+2. Click **Upload Files**.
+3. Select a `.txt` or `.html` file from your computer.
+4. Open the uploaded file's **More Actions (⋮)** menu.
+5. Select **Rename**.
+6. Rename the file to `sample.txt`.
+7. Save the changes.
+
+### Step 6: Verify Project-Level Viewer Access
+
+1. Switch to User 2.
+2. Navigate to **Cloud Storage → Buckets**.
+3. Verify that User 2 can view the bucket.
+
+This access is available because User 2 has the project-level Viewer role.
+
+### Step 7: Remove Viewer Permissions
+
+1. Switch to User 1.
+2. Navigate to **IAM & Admin → IAM**.
+3. Find User 2 in the principals list.
+4. Click the **Edit Principal (Pencil)** icon.
+5. Remove the Viewer role.
+6. Click **Save**.
+
+### Step 8: Verify Access Revocation
+
+1. Switch to User 2.
+2. Navigate to **Cloud Storage → Buckets**.
+3. Refresh the page.
+4. Verify that access is denied.
+
+**Note:** IAM permission changes may take some time to propagate.
+
+### Step 9: Grant Storage Object Viewer Role
+
+1. Switch to User 1.
+2. Navigate to **IAM & Admin → IAM**.
+3. Click **Grant Access**.
+4. Enter User 2's email address under **New Principals**.
+5. Under **Select a Role**, navigate to:
+
+   **Cloud Storage → Storage Object Viewer**
+
+6. Click **Save**.
+
+This role provides access to view and download Cloud Storage objects without granting project-wide Viewer access.
+
+### Step 10: Verify Storage Access Using Cloud Shell
+
+1. Switch to User 2.
+2. Open **Cloud Shell**.
+3. Click **Continue** if prompted.
+4. Execute the following command to list the bucket contents:
+
+```bash
+gcloud storage ls gs://YOUR_BUCKET_NAME
+```
+
+**Expected Output:**
+
+```bash
+gs://YOUR_BUCKET_NAME/sample.txt
+```
+
+5. To view the contents of the uploaded file, execute:
+
+```bash
+gcloud storage cat gs://YOUR_BUCKET_NAME/sample.txt
+```
+
+Replace `YOUR_BUCKET_NAME` with your actual bucket name.
+
+**Result:** User 2 can list and read the storage object using the Storage Object Viewer role, even after project-level Viewer access has been removed.
+
+## 5. Security Concepts Learned
+
+| Concept | Description |
+|---|---|
+| Identity and Access Management (IAM) | Controls who can access Google Cloud resources. |
+| Owner | Manages project resources, IAM, and billing. |
+| Editor | Can view and modify resources. |
+| Viewer | Provides read-only project access. |
+| Storage Object Viewer | Allows users to view and download storage objects. |
+| Access Revocation | Removes previously assigned permissions. |
+| Principle of Least Privilege | Grants only the permissions required to perform a task. |
+
+## 6. Final Result
+
+Successfully implemented Google Cloud IAM access management using two separate Google accounts.
+
+- Explored basic IAM roles.
+- Created a Cloud Storage bucket.
+- Uploaded a sample file.
+- Assigned and revoked project-level Viewer permissions.
+- Granted Storage Object Viewer access.
+- Verified storage access through Cloud Shell.
+
+## 7. Technologies Used
+
+- Google Cloud Platform (GCP)
+- Identity and Access Management (IAM)
+- Google Cloud Storage
+- Google Cloud Shell
+- Google Cloud Console
+
+## 8. Key Takeaway
+
+Google Cloud IAM helps administrators securely manage access to cloud resources through role-based permissions. By applying the Principle of Least Privilege, users receive only the permissions necessary to perform their tasks.
